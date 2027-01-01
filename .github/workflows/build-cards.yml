@@ -1,0 +1,30 @@
+name: Build profile cards
+on:
+  push:
+    paths: ['.github/workflows/build-cards.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build the SVG cards
+        run: |
+          pip install fonttools==4.67.0 brotli==1.2.1 uharfbuzz==0.57.0
+          mkdir -p "$RUNNER_TEMP/b" && cp cards.py "$RUNNER_TEMP/b" && cd "$RUNNER_TEMP/b"
+          npm init -y > /dev/null
+          npm install --ignore-scripts devicon@2.18.0 simple-icons@16.42.0 svgo@4.1.0 @fontsource/unbounded@6.0.2 @fontsource/onest@6.0.2
+          python cards.py
+          mkdir -p "$GITHUB_WORKSPACE/assets" && cp assets/*.svg "$GITHUB_WORKSPACE/assets/"
+      - name: Save them to the repository
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add assets
+          git diff --cached --quiet || git commit -m 'Add profile cards'
+          git push
